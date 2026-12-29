@@ -87,6 +87,39 @@ with st.sidebar:
     else:
         true_count = None
 
+    st.divider()
+    st.header("📘 Guia Rápido (Stanford Wong)")
+
+    with st.expander("1. Regra da Penetração"):
+        st.markdown(
+            """
+            * **O que é:** Porcentagem de cartas distribuídas antes de o dealer parar e embaralhar tudo de novo (onde fica o divisor plástico vermelho na caixa).
+            * **Por que importa:** A contagem só funciona quando muitas cartas baixas (`2` a `6`) já saíram, concentrando cartas altas (`10` a `A`) no final do sapato.
+            * **Na prática online:**
+              * **Divisor na metade ou mais ao fundo (50% a 75%):** Deixe o **Hi-Lo ativado**.
+              * **Embaralhamento contínuo ou muito cedo:** Desligue o Hi-Lo e jogue apenas pela **Estratégia Básica**.
+            """
+        )
+
+    with st.expander("2. Variação de Aposta (Bet Spread)"):
+        st.markdown(
+            """
+            * **O que é:** O lucro vem de apostar pouco quando o baralho está ruim e apostar alto quando está favorável.
+            * **Por que importa:**
+              * **True Count ≤ 0:** A casa tem vantagem. Aposte o mínimo da mesa.
+              * **True Count ≥ +2:** Você tem vantagem (~+0,5% por ponto acima de +1).
+            * **Na prática online:** Defina uma unidade base (ex: R$ 10). Com **TC ≤ +1**, aposte R$ 10. Com **TC +2**, aposte R$ 20; com **TC +3/+4**, aposte R$ 30 ou R$ 40.
+            """
+        )
+
+    with st.expander("3. Regra do Seguro (Insurance)"):
+        st.markdown(
+            """
+            * **O que é:** Aposta lateral oferecida quando o dealer mostra um **Ás** (custa metade da aposta e paga 2:1 se ele tiver um `10`).
+            * **Por que importa:** A chance de o dealer *não* ter 10 (~69%) é muito maior do que ter (~31%). Comprar no escuro dá prejuízo no longo prazo.
+            * **Na prática online:** Ignore o botão de seguro em 95% das vezes (mesmo se você tiver Blackjack / *Even Money*). Só clique se o painel indicar **True Count ≥ +3.0**.
+            """
+        )
 rules = TableRules(
     num_decks=num_decks,
     dealer_hits_soft_17=h17,
@@ -174,41 +207,3 @@ if st.session_state.dealer_cards and len(st.session_state.player_cards) >= 2:
             st.info("🚫 **NÃO COMPRE SEGURO (INSURANCE):** Segundo o Capítulo 2 (pág. 37), o seguro tem expectativa negativa sem contagem alta.")
 else:
     st.info("👆 Clique na **carta aberta do Dealer** e nas **suas 2 primeiras cartas** para receber a decisão instantânea.")
-from engine import get_optimal_action, TableRules
-
-
-def test_soft_18_vs_dealer_9():
-    res = get_optimal_action(['9'], ['A', '7'])
-    assert res.action == "HIT"
-
-
-def test_soft_18_multicard_fallback_stand():
-    res = get_optimal_action(['3'], ['A', '2', '5'])
-    assert res.action == "STAND"
-    assert res.hand_total == 18
-
-
-def test_pair_of_8s_always_split():
-    res = get_optimal_action(['10'], ['8', '8'])
-    assert res.action == "SPLIT"
-
-
-def test_multicard_16_vs_10():
-    rules = TableRules(surrender_allowed=True)
-    res = get_optimal_action(['10'], ['5', '4', '4', '3'], rules=rules)
-    assert res.action == "HIT"
-    assert res.hand_total == 16
-
-
-def test_hilo_deviation_16_vs_10():
-    res_negative = get_optimal_action(['10'], ['10', '6'], true_count=-1.5)
-    res_positive = get_optimal_action(['10'], ['10', '6'], true_count=0.5)
-    assert res_negative.action == "HIT"
-    assert res_positive.action == "STAND"
-
-
-def test_ace_dynamic_downgrade():
-    res = get_optimal_action(['6'], ['A', '7', '8'])
-    assert res.hand_type == "HARD"
-    assert res.hand_total == 16
-    assert res.action == "STAND"
